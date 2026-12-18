@@ -57,16 +57,16 @@ Acesse [http://localhost:3000](http://localhost:3000).
 
 ## Scripts
 
-| Comando | Descrição |
-| --- | --- |
-| `npm run dev` | Servidor de desenvolvimento |
-| `npm run build` | Build de produção |
-| `npm run start` | Roda o build de produção |
-| `npm run lint` | Verifica o código com ESLint |
-| `npm run typecheck` | Verifica os tipos com o TypeScript |
-| `npm test` | Roda os testes |
-| `npm run test:watch` | Roda os testes a cada alteração |
-| `npx prisma studio` | Interface visual do banco de dados |
+| Comando                    | Descrição                                                    |
+| -------------------------- | ------------------------------------------------------------ |
+| `npm run dev`              | Servidor de desenvolvimento                                  |
+| `npm run build`            | Build de produção                                            |
+| `npm run start`            | Roda o build de produção                                     |
+| `npm run lint`             | Verifica o código com ESLint                                 |
+| `npm run typecheck`        | Verifica os tipos com o TypeScript                           |
+| `npm test`                 | Roda os testes                                               |
+| `npm run test:watch`       | Roda os testes a cada alteração                              |
+| `npx prisma studio`        | Interface visual do banco de dados                           |
 | `npx prisma migrate reset` | Apaga o banco local, recria as tabelas e roda o seed de novo |
 
 ## Testes
