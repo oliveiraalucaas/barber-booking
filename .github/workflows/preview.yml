@@ -54,11 +54,12 @@ jobs:
       - name: Baixar a configuração de preview da Vercel
         run: vercel pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
 
-      # O vercel pull não traz o valor de variáveis "Sensitive": elas chegam
-      # como placeholder. O NextAuth lê o NEXTAUTH_URL durante o build e não
-      # aceita o placeholder. Sem ele, o NextAuth usa a URL do próprio deploy.
-      - name: Remover o NEXTAUTH_URL do build
-        run: sed -i '/^NEXTAUTH_URL=/d' .vercel/.env.preview.local
+      # O NextAuth lê a URL do app durante o build (NEXTAUTH_URL ou VERCEL_URL).
+      # O vercel pull traz o NEXTAUTH_URL como placeholder, porque é uma variável
+      # "Sensitive", e o VERCEL_URL vazio, porque o deploy ainda não existe. Sem as
+      # duas, o build usa o padrão do NextAuth; no deploy, a Vercel preenche o VERCEL_URL.
+      - name: Remover as URLs inválidas do build
+        run: sed -i -E '/^(NEXTAUTH_URL|VERCEL_URL)=/d' .vercel/.env.preview.local
 
       # O buildCommand do vercel.json roda "prisma migrate deploy",
       # agora apontando para o banco do preview
