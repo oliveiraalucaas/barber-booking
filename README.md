@@ -85,20 +85,29 @@ O [CI](.github/workflows/ci.yml) roda lint, checagem de tipos, testes e build a 
 
 ## Deploy (Vercel + Neon)
 
-1. **Banco**: crie um projeto no [Neon](https://neon.tech) (plano gratuito) e copie a connection string **direta**, sem `-pooler` no host. O `prisma migrate deploy` não funciona pela conexão com pooler.
-2. **Vercel**: importe o repositório em [vercel.com/new](https://vercel.com/new). O `vercel.json` já configura o build para aplicar as migrations antes do `next build`.
+O banco de produção fica na [Neon](https://neon.tech). O projeto já está ligado a ela pelo `neon.ts`; o arquivo `.neon`, que guarda os ids do projeto, fica fora do Git.
+
+1. **Banco**: na Neon, copie as duas connection strings do branch `production`:
+   - `DATABASE_URL`: com pooler (host com `-pooler`), usada pelo app;
+   - `DATABASE_URL_UNPOOLED`: direta, usada pelas migrations (o `prisma migrate deploy` não funciona pelo pooler).
+2. **Vercel**: importe o repositório em [vercel.com/new](https://vercel.com/new). O `vercel.json` aplica as migrations pela conexão direta antes do `next build`.
 3. **Variáveis de ambiente** (Settings → Environment Variables):
    | Variável | Valor |
    | --- | --- |
-   | `DATABASE_URL` | connection string do Neon |
+   | `DATABASE_URL` | connection string da Neon com pooler |
+   | `DATABASE_URL_UNPOOLED` | connection string direta da Neon |
    | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | as mesmas do ambiente local |
    | `NEXT_AUTH_SECRET` | um segredo novo (`openssl rand -base64 32`) |
    | `NEXTAUTH_URL` | o domínio do deploy, por exemplo `https://barber-booking.vercel.app` |
 4. **Google**: no Google Cloud Console, adicione `https://SEU-DOMINIO/api/auth/callback/google` às URIs de redirecionamento autorizadas e publique o app na tela de consentimento, para que qualquer conta Google consiga entrar.
-5. **Dados de exemplo** (opcional, uma vez só):
-   ```bash
-   DATABASE_URL="<connection string do Neon>" npx prisma db seed
-   ```
+
+Para rodar comandos do Prisma contra a Neon a partir da sua máquina, guarde as variáveis da Neon em `.env.neon.local`, que fica fora do Git e não é carregado automaticamente pelo Next:
+
+```bash
+set -a && . ./.env.neon.local && set +a
+DATABASE_URL="$DATABASE_URL_UNPOOLED" npx prisma migrate deploy
+DATABASE_URL="$DATABASE_URL_UNPOOLED" npx prisma db seed   # dados de exemplo, uma vez só
+```
 
 ## Estrutura
 
