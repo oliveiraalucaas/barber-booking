@@ -34,7 +34,17 @@ Toda regra é validada nas Server Actions e, quando possível, também no banco.
 - Só o dono cancela a própria reserva, e só até 2 horas antes
 - Notas fora de 1 a 5 são recusadas pela aplicação e por um `CHECK` no banco
 
-## Tecnologias
+## Segurança
+
+| Camada | Medida |
+| --- | --- |
+| Navegador | CSP com nonce (só scripts do próprio app executam), `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS |
+| Aplicação | Validação no servidor com Zod; dono da reserva conferido; limite de chamadas por usuário em toda ação que altera dados; até 3 reservas futuras por cliente |
+| Banco | Restrições únicas e `CHECK`s; o app conecta com um usuário que só lê e grava dados (`app_user`); migrações rodam com o dono do banco |
+| Dados pessoais | Exclusão da conta pelo próprio usuário; previews com dados anonimizados; registros de auditoria só com ids, apagados em 180 dias |
+| Repositório | `main` protegida (PR com CI verde, sem force-push); CodeQL; Dependabot; secret scanning com bloqueio de push; Actions fixadas por SHA; token do CI só com leitura |
+
+
 
 - [Next.js 15](https://nextjs.org/) (App Router, Server Components e Server Actions) e React 19
 - [TypeScript](https://www.typescriptlang.org/)
@@ -115,7 +125,7 @@ O banco de produção fica na [Neon](https://neon.tech). O projeto já está lig
 3. **Variáveis de ambiente** (Settings → Environment Variables):
    | Variável | Valor |
    | --- | --- |
-   | `DATABASE_URL` | connection string da Neon com pooler |
+   | `DATABASE_URL` | connection string da Neon com pooler, com o usuário `app_user` (veja abaixo) |
    | `DATABASE_URL_UNPOOLED` | connection string direta da Neon |
    | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | as mesmas do ambiente local |
    | `NEXT_AUTH_SECRET` | um segredo novo (`openssl rand -base64 32`) |
@@ -132,14 +142,31 @@ DATABASE_URL="$DATABASE_URL_UNPOOLED" npx prisma migrate deploy
 DATABASE_URL="$DATABASE_URL_UNPOOLED" npx prisma db seed   # dados de exemplo, uma vez só
 ```
 
+### Usuário do banco com privilégio mínimo
+
+O app conecta com o usuário `app_user`, que só lê e grava dados: não cria, altera nem apaga tabelas. As migrations rodam com o dono do banco, pelo `DATABASE_URL_UNPOOLED`. Para criar o usuário num banco novo, rode como dono:
+
+```sql
+CREATE ROLE app_user WITH LOGIN PASSWORD '<senha forte>';
+GRANT CONNECT ON DATABASE neondb TO app_user;
+GRANT USAGE ON SCHEMA public TO app_user;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_user;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_user;
+REVOKE ALL ON "_prisma_migrations" FROM app_user;
+-- Tabelas criadas pelas próximas migrations já nascem liberadas
+ALTER DEFAULT PRIVILEGES FOR ROLE neondb_owner IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app_user;
+ALTER DEFAULT PRIVILEGES FOR ROLE neondb_owner IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO app_user;
+```
+
 ### Previews com banco isolado
 
 A Vercel só faz o build da branch `main` (`ignoreCommand` no `vercel.json`). O preview de cada PR é feito pelo workflow [`preview.yml`](.github/workflows/preview.yml):
 
 1. cria a branch `preview/pr-<número>` no Neon, uma cópia do banco de produção;
-2. roda o build com as migrations do PR **nessa cópia**, nunca na produção;
-3. publica o preview na Vercel e comenta o link no PR;
-4. apaga a branch do banco quando o PR é fechado ou mergeado.
+2. anonimiza os dados pessoais da cópia (nomes, e-mails, sessões e vínculos com o Google);
+3. roda o build com as migrations do PR **nessa cópia**, nunca na produção;
+4. publica o preview na Vercel e comenta o link no PR;
+5. apaga a branch do banco quando o PR é fechado ou mergeado.
 
 O login com Google não funciona nos previews, porque cada um tem uma URL diferente e o Google só aceita as URLs cadastradas.
 
@@ -173,6 +200,7 @@ prisma/
 ├── migrations/
 └── seed.ts        # Dados de exemplo
 tests/             # Testes (Vitest)
+middleware.ts      # Content-Security-Policy com nonce
 ```
 
 ## Créditos

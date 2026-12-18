@@ -1,5 +1,6 @@
 import "server-only"
 
+import { recordAudit } from "./audit"
 import { db } from "./prisma"
 
 // Limite de chamadas por usuário em cada ação que altera dados
@@ -43,6 +44,10 @@ export const consumeRateLimit = async (
       },
     })
   }
+
+  // Registra só a primeira recusa de cada janela, para um ataque não lotar o registro
+  if (count === limit + 1)
+    await recordAudit("rate_limit.exceeded", identifier, action)
 
   return count <= limit
 }

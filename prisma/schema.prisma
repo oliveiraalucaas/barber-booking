@@ -144,3 +144,17 @@ model RateLimit {
   @@id([key, windowStart])
   @@index([windowStart])
 }
+
+// Registro das ações sensíveis, para investigar abuso ou incidentes.
+// Guarda só ids (sem nome ou e-mail) e não tem chave estrangeira:
+// o registro continua existindo depois que a conta é excluída.
+model AuditLog {
+  id        String   @id @default(uuid())
+  action    String
+  userId    String
+  targetId  String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+}

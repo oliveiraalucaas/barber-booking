@@ -4,6 +4,7 @@ import { isPast } from "date-fns"
 import { getServerSession } from "next-auth"
 import { revalidatePath } from "next/cache"
 import { ActionResult, actionError, actionSuccess } from "../_lib/action-result"
+import { recordAudit } from "../_lib/audit"
 import { authOptions } from "../_lib/auth"
 import { RATE_LIMIT_MESSAGE, consumeRateLimit } from "../_lib/rate-limit"
 import {
@@ -41,6 +42,7 @@ export const deleteBooking = async (
   }
 
   await db.booking.delete({ where: { id: String(bookingId) } })
+  await recordAudit("booking.cancelled", session.user.id, String(bookingId))
 
   revalidatePath("/bookings")
   revalidatePath("/barbershops/[id]", "page")

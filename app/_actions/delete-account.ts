@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth"
 import { revalidatePath } from "next/cache"
 import { DELETE_ACCOUNT_CONFIRMATION } from "../_constants/account"
 import { ActionResult, actionError, actionSuccess } from "../_lib/action-result"
+import { recordAudit } from "../_lib/audit"
 import { authOptions } from "../_lib/auth"
 import { RATE_LIMIT_MESSAGE, consumeRateLimit } from "../_lib/rate-limit"
 import { db } from "../_lib/prisma"
@@ -32,6 +33,7 @@ export const deleteAccount = async (
     db.booking.deleteMany({ where: { userId } }),
     db.user.deleteMany({ where: { id: userId } }),
   ])
+  await recordAudit("account.deleted", userId)
 
   revalidatePath("/", "layout")
   return actionSuccess()
