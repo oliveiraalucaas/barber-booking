@@ -20,8 +20,11 @@ env:
 jobs:
   deploy:
     name: Deploy do preview
-    # PRs de forks não recebem os secrets
-    if: github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    # PRs de forks e do Dependabot não recebem os secrets do repositório
+    if: >-
+      github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -108,6 +111,8 @@ jobs:
     name: Apagar o banco do preview
     if: github.event.action == 'closed'
     runs-on: ubuntu-latest
+    # Só usa a API do Neon; o token do GitHub não precisa de nenhuma permissão
+    permissions: {}
     steps:
       - uses: neondatabase/delete-branch-action@4468d825d5a88ef4012f1705a82f02ec3072f776 # v3
         with:
