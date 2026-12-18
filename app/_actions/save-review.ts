@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { ActionResult, actionError, actionSuccess } from "../_lib/action-result"
+import { recordAudit } from "../_lib/audit"
 import { authOptions } from "../_lib/auth"
 import { RATE_LIMIT_MESSAGE, consumeRateLimit } from "../_lib/rate-limit"
 import { db } from "../_lib/prisma"
@@ -46,11 +47,13 @@ export const saveReview = async (params: unknown): Promise<ActionResult> => {
     return actionError("Você só pode avaliar barbearias onde já foi atendido.")
   }
 
-  await db.review.upsert({
+  const review = await db.review.upsert({
     where: { userId_barbershopId: { userId, barbershopId } },
     create: { userId, barbershopId, rating, comment },
     update: { rating, comment },
+    select: { id: true },
   })
+  await recordAudit("review.saved", userId, review.id)
 
   // A média aparece na página da barbearia e nos cards da home e da busca
   revalidatePath("/", "layout")

@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { MAX_UPCOMING_BOOKINGS_PER_USER } from "../_constants/booking"
 import { ActionResult, actionError, actionSuccess } from "../_lib/action-result"
+import { recordAudit } from "../_lib/audit"
 import { authOptions } from "../_lib/auth"
 import { RATE_LIMIT_MESSAGE, consumeRateLimit } from "../_lib/rate-limit"
 import { checkBookingTime } from "../_lib/opening-hours"
@@ -67,16 +68,17 @@ export const createBooking = async (params: {
     return actionError("Horário fora do expediente da barbearia.")
   }
 
+  let bookingId: string | null
   try {
-    const created = await db.$transaction(async (tx) => {
+    bookingId = await db.$transaction(async (tx) => {
       // Trava por usuário até o fim da transação: duas reservas simultâneas
       // da mesma pessoa não conseguem passar juntas pelo limite
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}))`
       const upcomingBookings = await tx.booking.count({
         where: { userId, date: { gte: new Date() } },
       })
-      if (upcomingBookings >= MAX_UPCOMING_BOOKINGS_PER_USER) return false
-      await tx.booking.create({
+      if (upcomingBookings >= MAX_UPCOMING_BOOKINGS_PER_USER) return null
+      const booking = await tx.booking.create({
         data: {
           serviceId,
           date,
@@ -84,9 +86,9 @@ export const createBooking = async (params: {
           userId,
         },
       })
-      return true
+      return booking.id
     })
-    if (!created) {
+    if (!bookingId) {
       return actionError(
         `Você já tem ${MAX_UPCOMING_BOOKINGS_PER_USER} reservas futuras. Cancele uma ou aguarde um atendimento para reservar de novo.`,
       )
@@ -101,6 +103,8 @@ export const createBooking = async (params: {
     }
     throw error
   }
+
+  await recordAudit("booking.created", userId, bookingId)
 
   revalidatePath("/barbershops/[id]", "page")
   revalidatePath("/bookings")

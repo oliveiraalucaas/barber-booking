@@ -53,6 +53,15 @@ const PrivacyPage = () => {
         publicidade.
       </p>
 
+      <h2>Registros de segurança</h2>
+      <p>
+        Para investigar abusos, registramos as ações importantes: reservas,
+        cancelamentos, avaliações, exclusão de conta e excesso de tentativas.
+        Cada registro guarda só o tipo da ação, a data e identificadores
+        internos, sem nome nem e-mail. Os registros são apagados depois de 180
+        dias, inclusive quando a conta já foi excluída.
+      </p>
+
       <h2>Onde os dados ficam</h2>
       <p>
         O aplicativo é hospedado na Vercel, e os dados ficam em um banco de

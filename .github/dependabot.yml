@@ -1,0 +1,27 @@
+# Atualizações automáticas de dependências (as correções de segurança
+# continuam chegando a qualquer momento, fora desta agenda)
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # Versões menores e correções num PR só por semana
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Versões maiores costumam exigir migração: ficam para um PR feito à mão
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
