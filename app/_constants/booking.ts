@@ -30,3 +30,6 @@ export const getBarbershopTime = (date: Date) => timeFormatter.format(date)
 // Dia da semana (0 = domingo) de uma data no fuso das barbearias
 export const getBarbershopWeekday = (date: Date) =>
   WEEKDAY_INDEX[weekdayFormatter.format(date)]
+
+// Antecedência mínima, em horas, para o cliente cancelar uma reserva
+export const CANCELLATION_NOTICE_HOURS = 2

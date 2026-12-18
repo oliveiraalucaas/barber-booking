@@ -19,6 +19,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 import { createBooking } from "@/app/_actions/create-booking"
 import { deleteBooking } from "@/app/_actions/delete-booking"
 import { getBookings } from "@/app/_actions/get-bookings"
+import { canCancelBooking } from "@/app/_lib/cancellation"
 import { db } from "@/app/_lib/prisma"
 
 const loginAs = (userId: string | null) => {
@@ -287,6 +288,44 @@ describe("deleteBooking", () => {
     loginAs("user-a")
     expect(await deleteBooking(bookingId)).toEqual({ success: true })
     expect(await db.booking.count()).toBe(0)
+  })
+
+  it.each([
+    ["recusa", 1, false],
+    ["recusa", 1.99, false],
+    ["permite", 2.01, true],
+    ["permite", 3, true],
+  ])("%s cancelar faltando %s horas", async (_, hoursAhead, allowed) => {
+    const soon = await db.booking.create({
+      data: {
+        userId: "user-a",
+        serviceId: shopA.services[0].id,
+        barbershopId: shopA.id,
+        date: new Date(Date.now() + hoursAhead * 60 * 60 * 1000),
+      },
+    })
+    loginAs("user-a")
+    const result = await deleteBooking(soon.id)
+    expect(result.success).toBe(allowed)
+    if (!allowed) {
+      expect(result).toEqual({
+        success: false,
+        error: expect.stringMatching(/até 2 horas antes/),
+      })
+    }
+    expect(await db.booking.count({ where: { id: soon.id } })).toBe(
+      allowed ? 0 : 1,
+    )
+  })
+
+  it("calcula o prazo de cancelamento", () => {
+    const booking = new Date("2099-02-10T13:00:00Z")
+    expect(canCancelBooking(booking, new Date("2099-02-10T10:59:59Z"))).toBe(
+      true,
+    )
+    expect(canCancelBooking(booking, new Date("2099-02-10T11:00:00Z"))).toBe(
+      false,
+    )
   })
 
   it("não deixa cancelar um agendamento que já passou", async () => {
