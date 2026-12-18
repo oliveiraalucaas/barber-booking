@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import LegalPage from "../_components/legal-page"
 
 export const metadata: Metadata = {
@@ -56,15 +57,12 @@ const PrivacyPage = () => {
 
       <h2>Exclusão dos dados</h2>
       <p>
-        Você pode cancelar os seus agendamentos a qualquer momento na página
-        Agendamentos. Para excluir a sua conta e todos os seus dados, abra um
-        pedido em{" "}
-        <a
-          href="https://github.com/oliveiraalucaas/barber-booking/issues"
-          className="text-primary underline"
-        >
-          github.com/oliveiraalucaas/barber-booking/issues
-        </a>
+        Você pode cancelar os seus agendamentos na página Agendamentos, até 2
+        horas antes do horário. Para excluir a sua conta e todos os seus dados
+        (agendamentos e avaliações), use o botão Excluir conta na página{" "}
+        <Link href="/account" className="text-primary underline">
+          Minha conta
+        </Link>
         . Você também pode remover o acesso do aplicativo na sua conta Google,
         em myaccount.google.com/permissions.
       </p>
