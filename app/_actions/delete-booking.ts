@@ -5,6 +5,10 @@ import { getServerSession } from "next-auth"
 import { revalidatePath } from "next/cache"
 import { ActionResult, actionError, actionSuccess } from "../_lib/action-result"
 import { authOptions } from "../_lib/auth"
+import {
+  CANCELLATION_NOTICE_MESSAGE,
+  canCancelBooking,
+} from "../_lib/cancellation"
 import { db } from "../_lib/prisma"
 
 export const deleteBooking = async (
@@ -27,6 +31,9 @@ export const deleteBooking = async (
   }
   if (isPast(booking.date)) {
     return actionError("Não é possível cancelar uma reserva que já passou.")
+  }
+  if (!canCancelBooking(booking.date)) {
+    return actionError(CANCELLATION_NOTICE_MESSAGE)
   }
 
   await db.booking.delete({ where: { id: String(bookingId) } })

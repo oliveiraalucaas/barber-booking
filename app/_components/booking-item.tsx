@@ -32,6 +32,11 @@ import { toast } from "sonner"
 import { useState } from "react"
 import BookingSummary from "./booking-summary"
 import { SerializedBooking } from "../_lib/serialize"
+import {
+  CANCELLATION_NOTICE_MESSAGE,
+  canCancelBooking,
+  getCancellationDeadline,
+} from "../_lib/cancellation"
 
 interface BookingItemProps {
   booking: SerializedBooking
@@ -43,6 +48,8 @@ const BookingItem = ({ booking }: BookingItemProps) => {
     service: { barbershop },
   } = booking
   const isConfirmed = isFuture(booking.date)
+  const canCancel = canCancelBooking(booking.date)
+  const cancellationDeadline = getCancellationDeadline(booking.date)
   const handleCancelBooking = async () => {
     try {
       const result = await deleteBooking(booking.id)
@@ -139,6 +146,14 @@ const BookingItem = ({ booking }: BookingItemProps) => {
             />
           </div>
 
+          {isConfirmed && (
+            <p className="mb-3 text-xs text-gray-400">
+              {canCancel
+                ? `Cancelamento disponível até ${format(cancellationDeadline, "dd/MM 'às' HH:mm")}.`
+                : `${CANCELLATION_NOTICE_MESSAGE} O prazo desta reserva já terminou.`}
+            </p>
+          )}
+
           <div className="space-y-3">
             {barbershop.phones.map((phone, index) => (
               <PhoneItem key={index} phone={phone} />
@@ -152,7 +167,12 @@ const BookingItem = ({ booking }: BookingItemProps) => {
                 Voltar
               </Button>
             </SheetClose>
-            {isConfirmed && (
+            {isConfirmed && !canCancel && (
+              <Button variant="destructive" className="w-full" disabled>
+                Cancelar Reserva
+              </Button>
+            )}
+            {isConfirmed && canCancel && (
               <Dialog>
                 <DialogTrigger className="w-full">
                   <Button variant="destructive" className="w-full">
