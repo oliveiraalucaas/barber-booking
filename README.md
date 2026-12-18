@@ -99,6 +99,8 @@ O banco de produção fica na [Neon](https://neon.tech). O projeto já está lig
    | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | as mesmas do ambiente local |
    | `NEXT_AUTH_SECRET` | um segredo novo (`openssl rand -base64 32`) |
    | `NEXTAUTH_URL` | o domínio do deploy, por exemplo `https://barber-booking.vercel.app` |
+
+   Cadastre `DATABASE_URL` e `DATABASE_URL_UNPOOLED` **só no ambiente Production**. Os previews recebem um banco próprio (veja abaixo).
 4. **Google**: no Google Cloud Console, adicione `https://SEU-DOMINIO/api/auth/callback/google` às URIs de redirecionamento autorizadas e publique o app na tela de consentimento, para que qualquer conta Google consiga entrar.
 
 Para rodar comandos do Prisma contra a Neon a partir da sua máquina, guarde as variáveis da Neon em `.env.neon.local`, que fica fora do Git e não é carregado automaticamente pelo Next:
@@ -108,6 +110,26 @@ set -a && . ./.env.neon.local && set +a
 DATABASE_URL="$DATABASE_URL_UNPOOLED" npx prisma migrate deploy
 DATABASE_URL="$DATABASE_URL_UNPOOLED" npx prisma db seed   # dados de exemplo, uma vez só
 ```
+
+### Previews com banco isolado
+
+A Vercel só faz o build da branch `main` (`ignoreCommand` no `vercel.json`). O preview de cada PR é feito pelo workflow [`preview.yml`](.github/workflows/preview.yml):
+
+1. cria a branch `preview/pr-<número>` no Neon, uma cópia do banco de produção;
+2. roda o build com as migrations do PR **nessa cópia**, nunca na produção;
+3. publica o preview na Vercel e comenta o link no PR;
+4. apaga a branch do banco quando o PR é fechado ou mergeado.
+
+O login com Google não funciona nos previews, porque cada um tem uma URL diferente e o Google só aceita as URLs cadastradas.
+
+Configuração no GitHub (Settings → Secrets and variables → Actions):
+
+| Tipo | Nome | Valor |
+| --- | --- | --- |
+| Secret | `NEON_API_KEY` | chave da API do Neon (`neon api-keys create --project-id ...`) |
+| Secret | `VERCEL_TOKEN` | token criado em vercel.com/account/tokens |
+| Variable | `NEON_PROJECT_ID` | id do projeto no Neon |
+| Variable | `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID` | valores de `.vercel/project.json` (`vercel link`) |
 
 ## Estrutura
 
