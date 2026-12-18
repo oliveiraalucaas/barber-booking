@@ -1,6 +1,6 @@
 "use client"
 
-import { Barbershop, BarbershopService, Booking } from "@prisma/client"
+import { Barbershop, BarbershopService } from "@prisma/client"
 import Image from "next/image"
 import { Button } from "./ui/button"
 import { Card, CardContent } from "./ui/card"
@@ -22,6 +22,7 @@ import { getBookings } from "../_actions/get-bookings"
 import { Dialog, DialogContent } from "./ui/dialog"
 import SignInDialog from "./sign-in-dialog"
 import BookingSummary from "./booking-summary"
+import { TIME_LIST } from "../_constants/booking"
 import { useRouter } from "next/navigation"
 
 interface ServiceItemProps {
@@ -29,32 +30,8 @@ interface ServiceItemProps {
   barbershop: Pick<Barbershop, "name">
 }
 
-const TIME_LIST = [
-  "08:00",
-  "08:30",
-  "09:00",
-  "09:30",
-  "10:00",
-  "10:30",
-  "11:00",
-  "11:30",
-  "12:00",
-  "12:30",
-  "13:00",
-  "13:30",
-  "14:00",
-  "14:30",
-  "15:00",
-  "15:30",
-  "16:00",
-  "16:30",
-  "17:00",
-  "17:30",
-  "18:00",
-]
-
 interface GetTimeListProps {
-  bookings: Booking[]
+  bookings: { date: Date }[]
   selectedDay: Date
 }
 
@@ -88,7 +65,7 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
   const [selectedTime, setSelectedTime] = useState<string | undefined>(
     undefined,
   )
-  const [dayBookings, setDayBookings] = useState<Booking[]>([])
+  const [dayBookings, setDayBookings] = useState<{ date: Date }[]>([])
   const [bookingSheetIsOpen, setBookingSheetIsOpen] = useState(false)
 
   useEffect(() => {
@@ -96,12 +73,12 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
       if (!selectedDay) return
       const bookings = await getBookings({
         date: selectedDay,
-        serviceId: service.id,
+        barbershopId: service.barbershopId,
       })
       setDayBookings(bookings)
     }
     fetch()
-  }, [selectedDay, service.id])
+  }, [selectedDay, service.barbershopId])
 
   const selectedDate = useMemo(() => {
     if (!selectedDay || !selectedTime) return
@@ -135,11 +112,22 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
 
   const handleCreateBooking = async () => {
     try {
-      if (!selectedDate) return
-      await createBooking({
+      if (!selectedDay || !selectedDate) return
+      const result = await createBooking({
         serviceId: service.id,
         date: selectedDate,
       })
+      if (!result.success) {
+        toast.error(result.error)
+        // Atualiza os horários: o escolhido pode ter sido reservado por outra pessoa
+        const bookings = await getBookings({
+          date: selectedDay,
+          barbershopId: service.barbershopId,
+        })
+        setDayBookings(bookings)
+        setSelectedTime(undefined)
+        return
+      }
       handleBookingSheetOpenChange()
       toast.success("Reserva criada com sucesso!", {
         action: {

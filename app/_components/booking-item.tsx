@@ -54,7 +54,11 @@ const BookingItem = ({ booking }: BookingItemProps) => {
   const isConfirmed = isFuture(booking.date)
   const handleCancelBooking = async () => {
     try {
-      await deleteBooking(booking.id)
+      const result = await deleteBooking(booking.id)
+      if (!result.success) {
+        toast.error(result.error)
+        return
+      }
       setIsSheetOpen(false)
       toast.success("Reserva cancelada com sucesso!")
     } catch (error) {

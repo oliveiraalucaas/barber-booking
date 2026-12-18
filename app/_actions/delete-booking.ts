@@ -1,13 +1,37 @@
 "use server"
 
+import { isPast } from "date-fns"
+import { getServerSession } from "next-auth"
 import { revalidatePath } from "next/cache"
+import { ActionResult, actionError, actionSuccess } from "../_lib/action-result"
+import { authOptions } from "../_lib/auth"
 import { db } from "../_lib/prisma"
 
-export const deleteBooking = async (bookingId: string) => {
-  await db.booking.delete({
-    where: {
-      id: bookingId,
-    },
+export const deleteBooking = async (
+  bookingId: string,
+): Promise<ActionResult> => {
+  const session = await getServerSession(authOptions)
+  if (!session?.user) {
+    return actionError("Faça login para cancelar a reserva.")
+  }
+
+  const booking = await db.booking.findUnique({
+    where: { id: String(bookingId) },
+    select: { userId: true, date: true },
   })
+
+  // Mesma resposta para "não existe" e "é de outro usuário",
+  // para não revelar quais ids de agendamento existem
+  if (!booking || booking.userId !== session.user.id) {
+    return actionError("Reserva não encontrada.")
+  }
+  if (isPast(booking.date)) {
+    return actionError("Não é possível cancelar uma reserva que já passou.")
+  }
+
+  await db.booking.delete({ where: { id: String(bookingId) } })
+
   revalidatePath("/bookings")
+  revalidatePath("/barbershops/[id]", "page")
+  return actionSuccess()
 }
