@@ -1,10 +1,11 @@
 import { format } from "date-fns"
 import { Card, CardContent } from "./ui/card"
-import { Barbershop, BarbershopService } from "@prisma/client"
+import { Barbershop } from "@prisma/client"
+import { SerializedService } from "../_lib/serialize"
 import { ptBR } from "date-fns/locale"
 
 interface BookingSummaryProps {
-  service: Pick<BarbershopService, "name" | "price">
+  service: Pick<SerializedService, "name" | "price">
   barbershop: Pick<Barbershop, "name">
   selectedDate: Date
 }
@@ -23,7 +24,7 @@ const BookingSummary = ({
             {Intl.NumberFormat("pt-BR", {
               style: "currency",
               currency: "BRL",
-            }).format(Number(service.price))}
+            }).format(service.price)}
           </p>
         </div>
 

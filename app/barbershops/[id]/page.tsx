@@ -3,28 +3,21 @@ import ServiceItem from "@/app/_components/service-item"
 import SidebarSheet from "@/app/_components/sidebar-sheet"
 import { Button } from "@/app/_components/ui/button"
 import { Sheet, SheetTrigger } from "@/app/_components/ui/sheet"
-import { db } from "@/app/_lib/prisma"
+import { getBarbershopWithServices } from "@/app/_data/get-barbershops"
 import { ChevronLeftIcon, MapPinIcon, MenuIcon, StarIcon } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
 interface BarbershopPageProps {
-  params: {
+  params: Promise<{
     id: string
-  }
+  }>
 }
 
-const BarbershopPage = async ({ params }: BarbershopPageProps) => {
-  // chamar o meu banco de dados
-  const barbershop = await db.barbershop.findUnique({
-    where: {
-      id: params.id,
-    },
-    include: {
-      services: true,
-    },
-  })
+const BarbershopPage = async (props: BarbershopPageProps) => {
+  const params = await props.params
+  const barbershop = await getBarbershopWithServices(params.id)
 
   if (!barbershop) {
     return notFound()
@@ -93,8 +86,8 @@ const BarbershopPage = async ({ params }: BarbershopPageProps) => {
           {barbershop.services.map((service) => (
             <ServiceItem
               key={service.id}
-              barbershop={JSON.parse(JSON.stringify(barbershop))}
-              service={JSON.parse(JSON.stringify(service))}
+              barbershop={{ name: barbershop.name }}
+              service={service}
             />
           ))}
         </div>
