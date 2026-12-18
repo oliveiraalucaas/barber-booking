@@ -24,6 +24,9 @@ jobs:
           --health-timeout 5s
           --health-retries 10
 
+    # O CI só lê o código; o token do GitHub não precisa de permissão de escrita
+    permissions:
+      contents: read
     env:
       TEST_DATABASE_URL: postgresql://postgres:password@localhost:5432/barber_booking_test?schema=public
       # O build não acessa o banco, mas o Prisma exige a variável
