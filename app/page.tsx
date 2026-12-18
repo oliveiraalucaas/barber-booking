@@ -1,7 +1,6 @@
 import Header from "./_components/header"
 import { Button } from "./_components/ui/button"
 import Image from "next/image"
-import { db } from "./_lib/prisma"
 import BarbershopItem from "./_components/barbershop-item"
 import { quickSearchOptions } from "./_constants/search"
 import BookingItem from "./_components/booking-item"
@@ -12,16 +11,16 @@ import { authOptions } from "./_lib/auth"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { getConfirmedBookings } from "./_data/get-confirmed-bookings"
+import { getBarbershops, getPopularBarbershops } from "./_data/get-barbershops"
 
 const Home = async () => {
   const session = await getServerSession(authOptions)
-  const barbershops = await db.barbershop.findMany({})
-  const popularBarbershops = await db.barbershop.findMany({
-    orderBy: {
-      name: "desc",
-    },
-  })
-  const confirmedBookings = await getConfirmedBookings()
+  const [barbershops, popularBarbershops, confirmedBookings] =
+    await Promise.all([
+      getBarbershops(),
+      getPopularBarbershops(),
+      getConfirmedBookings(),
+    ])
 
   return (
     <div>
@@ -56,7 +55,9 @@ const Home = async () => {
               key={option.title}
               asChild
             >
-              <Link href={`/barbershops?service=${option.title}`}>
+              <Link
+                href={`/barbershops?service=${encodeURIComponent(option.title)}`}
+              >
                 <Image
                   src={option.imageUrl}
                   width={16}
@@ -88,10 +89,7 @@ const Home = async () => {
             {/* AGENDAMENTO */}
             <div className="flex gap-3 overflow-x-auto [&::-webkit-scrollbar]:hidden">
               {confirmedBookings.map((booking) => (
-                <BookingItem
-                  key={booking.id}
-                  booking={JSON.parse(JSON.stringify(booking))}
-                />
+                <BookingItem key={booking.id} booking={booking} />
               ))}
             </div>
           </>
