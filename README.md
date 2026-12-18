@@ -160,7 +160,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE neondb_owner IN SCHEMA public GRANT USAGE, SEL
 
 ### Previews com banco isolado
 
-A Vercel só faz o build da branch `main` (`ignoreCommand` no `vercel.json`). O preview de cada PR é feito pelo workflow [`preview.yml`](.github/workflows/preview.yml):
+A Vercel só faz o build da branch `main` (`ignoreCommand` no `vercel.json`, que confere o `VERCEL_GIT_COMMIT_REF`; o `VERCEL_ENV` não chega como `production` nesse passo). O preview de cada PR é feito pelo workflow [`preview.yml`](.github/workflows/preview.yml):
 
 1. cria a branch `preview/pr-<número>` no Neon, uma cópia do banco de produção;
 2. anonimiza os dados pessoais da cópia (nomes, e-mails, sessões e vínculos com o Google);
