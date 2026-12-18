@@ -20,8 +20,11 @@ env:
 jobs:
   deploy:
     name: Deploy do preview
-    # PRs de forks não recebem os secrets
-    if: github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    # PRs de forks e do Dependabot não recebem os secrets do repositório
+    if: >-
+      github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
