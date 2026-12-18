@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { ActionResult, actionError, actionSuccess } from "../_lib/action-result"
 import { authOptions } from "../_lib/auth"
+import { RATE_LIMIT_MESSAGE, consumeRateLimit } from "../_lib/rate-limit"
 import { db } from "../_lib/prisma"
 
 const saveReviewSchema = z.object({
@@ -23,6 +24,9 @@ export const saveReview = async (params: unknown): Promise<ActionResult> => {
   const session = await getServerSession(authOptions)
   if (!session?.user) {
     return actionError("Faça login para avaliar.")
+  }
+  if (!(await consumeRateLimit("saveReview", session.user.id))) {
+    return actionError(RATE_LIMIT_MESSAGE)
   }
 
   const parsed = saveReviewSchema.safeParse(params)

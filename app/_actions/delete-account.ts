@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import { DELETE_ACCOUNT_CONFIRMATION } from "../_constants/account"
 import { ActionResult, actionError, actionSuccess } from "../_lib/action-result"
 import { authOptions } from "../_lib/auth"
+import { RATE_LIMIT_MESSAGE, consumeRateLimit } from "../_lib/rate-limit"
 import { db } from "../_lib/prisma"
 
 // Exclui a conta do usuário logado e todos os dados dele
@@ -14,6 +15,9 @@ export const deleteAccount = async (
   const session = await getServerSession(authOptions)
   if (!session?.user) {
     return actionError("Faça login para excluir a conta.")
+  }
+  if (!(await consumeRateLimit("deleteAccount", session.user.id))) {
+    return actionError(RATE_LIMIT_MESSAGE)
   }
   if (confirmation !== DELETE_ACCOUNT_CONFIRMATION) {
     return actionError(

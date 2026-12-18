@@ -49,6 +49,24 @@ jobs:
           echo "::add-mask::${{ steps.neon.outputs.db_url }}"
           echo "::add-mask::${{ steps.neon.outputs.db_url_pooled }}"
 
+      # A cópia vem com os dados reais da produção. Antes de qualquer deploy,
+      # troca nomes e e-mails por valores fictícios e apaga sessões e vínculos
+      # com o Google. Roda a cada push; repetir não causa problema.
+      - name: Anonimizar os dados pessoais da cópia
+        env:
+          DB_URL: ${{ steps.neon.outputs.db_url }}
+        run: |
+          psql "$DB_URL" -v ON_ERROR_STOP=1 --quiet <<'SQL'
+          UPDATE "User" SET
+            "name" = 'Cliente ' || left(md5("id"), 6),
+            "email" = md5("id") || '@example.invalid',
+            "image" = NULL,
+            "emailVerified" = NULL;
+          DELETE FROM "Session";
+          DELETE FROM "Account";
+          DELETE FROM "VerificationToken";
+          SQL
+
       # Versão fixa: uma atualização do CLI não entra sem passar por um PR
       - run: npm install --global vercel@69.5.0
 
