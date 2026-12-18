@@ -1,23 +1,72 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
-import { db } from "../_lib/prisma"
+import { Prisma } from "@prisma/client"
+import { isPast } from "date-fns"
 import { getServerSession } from "next-auth"
+import { revalidatePath } from "next/cache"
+import { z } from "zod"
+import { isValidBookingTime } from "../_constants/booking"
+import { ActionResult, actionError, actionSuccess } from "../_lib/action-result"
 import { authOptions } from "../_lib/auth"
+import { db } from "../_lib/prisma"
 
-interface CreateBookingParams {
+const createBookingSchema = z.object({
+  serviceId: z.string().uuid(),
+  date: z.date(),
+})
+
+export const createBooking = async (params: {
   serviceId: string
   date: Date
-}
-
-export const createBooking = async (params: CreateBookingParams) => {
-  const user = await getServerSession(authOptions)
-  if (!user) {
-    throw new Error("Usuário não autenticado")
+}): Promise<ActionResult> => {
+  const session = await getServerSession(authOptions)
+  if (!session?.user) {
+    return actionError("Faça login para agendar.")
   }
-  await db.booking.create({
-    data: { ...params, userId: (user.user as any).id },
+
+  // Valida no servidor: a action pode ser chamada com qualquer valor, não só pela tela
+  const parsed = createBookingSchema.safeParse(params)
+  if (!parsed.success) {
+    return actionError("Dados do agendamento inválidos.")
+  }
+  const { serviceId, date } = parsed.data
+
+  if (isPast(date)) {
+    return actionError("Não é possível agendar em uma data que já passou.")
+  }
+  if (!isValidBookingTime(date)) {
+    return actionError("Horário fora do expediente da barbearia.")
+  }
+
+  const service = await db.barbershopService.findUnique({
+    where: { id: serviceId },
+    select: { barbershopId: true },
   })
-  revalidatePath("/barbershops/[id]")
+  if (!service) {
+    return actionError("Serviço não encontrado.")
+  }
+
+  try {
+    await db.booking.create({
+      data: {
+        serviceId,
+        date,
+        barbershopId: service.barbershopId,
+        userId: session.user.id,
+      },
+    })
+  } catch (error) {
+    // Restrição única [barbershopId, date]: alguém reservou este horário antes
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      return actionError("Este horário acabou de ser reservado. Escolha outro.")
+    }
+    throw error
+  }
+
+  revalidatePath("/barbershops/[id]", "page")
   revalidatePath("/bookings")
+  return actionSuccess()
 }
