@@ -5,8 +5,10 @@ import { isPast } from "date-fns"
 import { getServerSession } from "next-auth"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
+import { MAX_UPCOMING_BOOKINGS_PER_USER } from "../_constants/booking"
 import { ActionResult, actionError, actionSuccess } from "../_lib/action-result"
 import { authOptions } from "../_lib/auth"
+import { RATE_LIMIT_MESSAGE, consumeRateLimit } from "../_lib/rate-limit"
 import { checkBookingTime } from "../_lib/opening-hours"
 import { db } from "../_lib/prisma"
 
@@ -22,6 +24,10 @@ export const createBooking = async (params: {
   const session = await getServerSession(authOptions)
   if (!session?.user) {
     return actionError("Faça login para agendar.")
+  }
+  const userId = session.user.id
+  if (!(await consumeRateLimit("createBooking", userId))) {
+    return actionError(RATE_LIMIT_MESSAGE)
   }
 
   // Valida no servidor: a action pode ser chamada com qualquer valor, não só pela tela
@@ -62,14 +68,29 @@ export const createBooking = async (params: {
   }
 
   try {
-    await db.booking.create({
-      data: {
-        serviceId,
-        date,
-        barbershopId: service.barbershopId,
-        userId: session.user.id,
-      },
+    const created = await db.$transaction(async (tx) => {
+      // Trava por usuário até o fim da transação: duas reservas simultâneas
+      // da mesma pessoa não conseguem passar juntas pelo limite
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}))`
+      const upcomingBookings = await tx.booking.count({
+        where: { userId, date: { gte: new Date() } },
+      })
+      if (upcomingBookings >= MAX_UPCOMING_BOOKINGS_PER_USER) return false
+      await tx.booking.create({
+        data: {
+          serviceId,
+          date,
+          barbershopId: service.barbershopId,
+          userId,
+        },
+      })
+      return true
     })
+    if (!created) {
+      return actionError(
+        `Você já tem ${MAX_UPCOMING_BOOKINGS_PER_USER} reservas futuras. Cancele uma ou aguarde um atendimento para reservar de novo.`,
+      )
+    }
   } catch (error) {
     // Restrição única [barbershopId, date]: alguém reservou este horário antes
     if (

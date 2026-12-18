@@ -33,3 +33,7 @@ export const getBarbershopWeekday = (date: Date) =>
 
 // Antecedência mínima, em horas, para o cliente cancelar uma reserva
 export const CANCELLATION_NOTICE_HOURS = 2
+
+// Máximo de reservas futuras por cliente: impede que uma conta
+// bloqueie a agenda das barbearias reservando todos os horários
+export const MAX_UPCOMING_BOOKINGS_PER_USER = 3

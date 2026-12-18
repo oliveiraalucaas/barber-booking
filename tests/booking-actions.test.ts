@@ -15,6 +15,7 @@ vi.mock("next-auth", () => ({
     session.userId ? { user: { id: session.userId } } : null,
 }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
+vi.mock("server-only", () => ({}))
 
 import { createBooking } from "@/app/_actions/create-booking"
 import { deleteBooking } from "@/app/_actions/delete-booking"
@@ -82,6 +83,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await db.booking.deleteMany()
+  await db.rateLimit.deleteMany()
   loginAs(null)
 })
 

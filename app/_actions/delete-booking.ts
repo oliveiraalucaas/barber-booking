@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth"
 import { revalidatePath } from "next/cache"
 import { ActionResult, actionError, actionSuccess } from "../_lib/action-result"
 import { authOptions } from "../_lib/auth"
+import { RATE_LIMIT_MESSAGE, consumeRateLimit } from "../_lib/rate-limit"
 import {
   CANCELLATION_NOTICE_MESSAGE,
   canCancelBooking,
@@ -17,6 +18,9 @@ export const deleteBooking = async (
   const session = await getServerSession(authOptions)
   if (!session?.user) {
     return actionError("Faça login para cancelar a reserva.")
+  }
+  if (!(await consumeRateLimit("deleteBooking", session.user.id))) {
+    return actionError(RATE_LIMIT_MESSAGE)
   }
 
   const booking = await db.booking.findUnique({

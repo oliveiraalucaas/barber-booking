@@ -134,3 +134,13 @@ model Review {
   @@unique([userId, barbershopId])
   @@index([barbershopId])
 }
+
+// Contador de chamadas por ação e usuário, numa janela fixa de tempo
+model RateLimit {
+  key         String
+  windowStart DateTime
+  count       Int      @default(1)
+
+  @@id([key, windowStart])
+  @@index([windowStart])
+}

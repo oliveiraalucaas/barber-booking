@@ -76,6 +76,7 @@ beforeAll(async () => {
 })
 
 beforeEach(async () => {
+  await db.rateLimit.deleteMany()
   await db.review.deleteMany()
   loginAs(null)
 })

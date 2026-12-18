@@ -71,6 +71,7 @@ const countData = async (userId: string) => ({
 })
 
 beforeEach(async () => {
+  await db.rateLimit.deleteMany()
   loginAs(null)
   await db.booking.deleteMany({ where: { userId: { in: USERS } } })
   await db.user.deleteMany({ where: { id: { in: USERS } } })
