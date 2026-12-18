@@ -23,21 +23,27 @@ import { getBookings } from "../_actions/get-bookings"
 import { Dialog, DialogContent } from "./ui/dialog"
 import SignInDialog from "./sign-in-dialog"
 import BookingSummary from "./booking-summary"
-import { TIME_LIST } from "../_constants/booking"
+import {
+  BarbershopSchedule,
+  getTimeSlots,
+  isOpenOn,
+} from "../_lib/opening-hours"
 import { useRouter } from "next/navigation"
 
 interface ServiceItemProps {
   service: SerializedService
-  barbershop: Pick<Barbershop, "name">
+  barbershop: Pick<Barbershop, "name"> & BarbershopSchedule
 }
 
 interface GetTimeListProps {
   bookings: { date: Date }[]
   selectedDay: Date
+  schedule: BarbershopSchedule
 }
 
-const getTimeList = ({ bookings, selectedDay }: GetTimeListProps) => {
-  return TIME_LIST.filter((time) => {
+// Horários do expediente do dia, sem os que já passaram e os já reservados
+const getTimeList = ({ bookings, selectedDay, schedule }: GetTimeListProps) => {
+  return getTimeSlots(schedule, selectedDay.getDay()).filter((time) => {
     const hour = Number(time.split(":")[0])
     const minutes = Number(time.split(":")[1])
 
@@ -147,8 +153,9 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
     return getTimeList({
       bookings: dayBookings,
       selectedDay,
+      schedule: barbershop,
     })
-  }, [dayBookings, selectedDay])
+  }, [dayBookings, selectedDay, barbershop])
 
   return (
     <>
@@ -200,6 +207,8 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
                       selected={selectedDay}
                       onSelect={handleDateSelect}
                       fromDate={new Date()}
+                      // Dias em que a barbearia não abre ficam bloqueados
+                      disabled={(date) => !isOpenOn(barbershop, date.getDay())}
                       styles={{
                         head_cell: {
                           width: "100%",

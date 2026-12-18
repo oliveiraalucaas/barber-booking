@@ -10,7 +10,15 @@ import {
   getBarbershopReviews,
   getReviewEligibility,
 } from "@/app/_data/get-reviews"
+import { getBarbershopWeekday } from "@/app/_constants/booking"
+import {
+  WEEK_ORDER,
+  WEEKDAY_NAMES,
+  getDaySchedule,
+  minutesToTime,
+} from "@/app/_lib/opening-hours"
 import { formatRating, formatReviewCount } from "@/app/_lib/rating"
+import { cn } from "@/app/_lib/utils"
 import { ChevronLeftIcon, MapPinIcon, MenuIcon, StarIcon } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
@@ -30,6 +38,7 @@ const BarbershopPage = async (props: BarbershopPageProps) => {
     return notFound()
   }
 
+  const today = getBarbershopWeekday(new Date())
   const [{ summary, reviews }, eligibility] = await Promise.all([
     getBarbershopReviews(barbershop.id),
     getReviewEligibility(barbershop.id),
@@ -102,11 +111,47 @@ const BarbershopPage = async (props: BarbershopPageProps) => {
           {barbershop.services.map((service) => (
             <ServiceItem
               key={service.id}
-              barbershop={{ name: barbershop.name }}
+              barbershop={{
+                name: barbershop.name,
+                slotDuration: barbershop.slotDuration,
+                openingHours: barbershop.openingHours,
+              }}
               service={service}
             />
           ))}
         </div>
+      </div>
+
+      {/* HORÁRIO DE FUNCIONAMENTO */}
+      <div className="space-y-3 border-b border-solid p-5">
+        <h2 className="text-xs font-bold uppercase text-gray-400">
+          Horário de funcionamento
+        </h2>
+        <ul className="space-y-1 text-sm">
+          {WEEK_ORDER.map((weekday) => {
+            const day = getDaySchedule(barbershop, weekday)
+            const isToday = weekday === today
+            return (
+              <li
+                key={weekday}
+                className={cn(
+                  "flex justify-between",
+                  isToday ? "font-bold" : "text-gray-400",
+                )}
+              >
+                <span>
+                  {WEEKDAY_NAMES[weekday]}
+                  {isToday && " (hoje)"}
+                </span>
+                <span>
+                  {day
+                    ? `${minutesToTime(day.opensAt)} – ${minutesToTime(day.closesAt)}`
+                    : "Fechado"}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
       </div>
 
       {/* AVALIAÇÕES */}
