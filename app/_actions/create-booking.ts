@@ -5,9 +5,9 @@ import { isPast } from "date-fns"
 import { getServerSession } from "next-auth"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
-import { isValidBookingTime } from "../_constants/booking"
 import { ActionResult, actionError, actionSuccess } from "../_lib/action-result"
 import { authOptions } from "../_lib/auth"
+import { checkBookingTime } from "../_lib/opening-hours"
 import { db } from "../_lib/prisma"
 
 const createBookingSchema = z.object({
@@ -34,16 +34,31 @@ export const createBooking = async (params: {
   if (isPast(date)) {
     return actionError("Não é possível agendar em uma data que já passou.")
   }
-  if (!isValidBookingTime(date)) {
-    return actionError("Horário fora do expediente da barbearia.")
-  }
 
   const service = await db.barbershopService.findUnique({
     where: { id: serviceId },
-    select: { barbershopId: true },
+    select: {
+      barbershopId: true,
+      barbershop: {
+        select: {
+          slotDuration: true,
+          openingHours: {
+            select: { weekday: true, opensAt: true, closesAt: true },
+          },
+        },
+      },
+    },
   })
   if (!service) {
     return actionError("Serviço não encontrado.")
+  }
+
+  const timeCheck = checkBookingTime(date, service.barbershop)
+  if (timeCheck === "closed") {
+    return actionError("A barbearia não abre neste dia.")
+  }
+  if (timeCheck === "outside-hours") {
+    return actionError("Horário fora do expediente da barbearia.")
   }
 
   try {

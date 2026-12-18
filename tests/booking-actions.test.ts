@@ -40,6 +40,14 @@ const createShop = (name: string) =>
       description: "Barbearia de teste",
       imageUrl: "https://example.com/shop.png",
       phones: ["(11) 99999-9999"],
+      // Segunda a sábado, 08:00 às 18:30 (último horário: 18:00); domingo fechado
+      openingHours: {
+        create: [1, 2, 3, 4, 5, 6].map((weekday) => ({
+          weekday,
+          opensAt: 480,
+          closesAt: 1110,
+        })),
+      },
       services: {
         create: [
           {
@@ -151,6 +159,7 @@ describe("createBooking", () => {
     ["data no passado", sp("2020-01-01", "10:00"), /passou/],
     ["horário fora da grade", sp(DAY, "10:15"), /expediente/],
     ["horário fora do expediente", sp(DAY, "20:00"), /expediente/],
+    ["dia em que a barbearia fecha", sp("2099-02-08", "10:00"), /não abre/],
   ])("recusa %s", async (_, date, message) => {
     loginAs("user-a")
     const result = await createBooking({

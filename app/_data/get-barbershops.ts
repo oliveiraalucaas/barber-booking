@@ -41,7 +41,13 @@ export const searchBarbershops = async ({
 export const getBarbershopWithServices = async (id: string) => {
   const barbershop = await db.barbershop.findUnique({
     where: { id },
-    include: { services: true },
+    include: {
+      services: true,
+      openingHours: {
+        select: { weekday: true, opensAt: true, closesAt: true },
+        orderBy: { weekday: "asc" },
+      },
+    },
   })
   if (!barbershop) return null
   return { ...barbershop, services: barbershop.services.map(serializeService) }
