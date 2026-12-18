@@ -2,16 +2,37 @@
 
 [![CI](https://github.com/oliveiraalucaas/barber-booking/actions/workflows/ci.yml/badge.svg)](https://github.com/oliveiraalucaas/barber-booking/actions/workflows/ci.yml)
 
-Aplicação web para encontrar barbearias e agendar serviços. O usuário busca barbearias por nome ou serviço, vê os detalhes e os serviços de cada uma, faz login com o Google e agenda um horário. Os agendamentos confirmados e finalizados ficam numa página própria, de onde também é possível cancelá-los.
+Aplicação web para encontrar barbearias e agendar serviços. O usuário busca barbearias por nome ou serviço, vê os serviços, o horário de funcionamento e as avaliações de cada uma, faz login com o Google e agenda um horário livre.
+
+**Acesse:** https://barber-booking-black.vercel.app
+
+## Telas
+
+| Início | Barbearia | Horários e avaliações |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/home.png" width="240" alt="Página inicial com agendamento confirmado e barbearias recomendadas"> | <img src="docs/screenshots/barbershop.png" width="240" alt="Página da barbearia com nota média e serviços"> | <img src="docs/screenshots/hours-reviews.png" width="240" alt="Horário de funcionamento e avaliações da barbearia"> |
+| **Agendamento** | **Meus agendamentos** | **Minha conta** |
+| <img src="docs/screenshots/booking.png" width="240" alt="Escolha de data e horário com resumo da reserva"> | <img src="docs/screenshots/bookings.png" width="240" alt="Lista de agendamentos confirmados e finalizados"> | <img src="docs/screenshots/account.png" width="240" alt="Página Minha conta com resumo e exclusão da conta"> |
 
 ## Funcionalidades
 
-- Listagem de barbearias recomendadas e populares
+- Listagem de barbearias recomendadas e populares, com a nota média de cada uma
 - Busca por nome da barbearia ou por serviço (cabelo, barba, sobrancelha...)
-- Página da barbearia com descrição, serviços, preços e telefones
+- Página da barbearia com descrição, serviços, preços, telefones, horário de funcionamento e avaliações
 - Login com Google
-- Agendamento de serviço com escolha de data e horário disponível
-- Lista de agendamentos confirmados e finalizados, com cancelamento
+- Agendamento com escolha de data e horário livre, seguindo o expediente de cada barbearia (dias fechados ficam bloqueados no calendário)
+- Avaliações de 1 a 5 estrelas, liberadas só para quem já foi atendido na barbearia
+- Lista de agendamentos confirmados e finalizados, com cancelamento até 2 horas antes do horário
+- Página "Minha conta", com resumo e exclusão da conta e de todos os dados
+
+### Regras garantidas no servidor
+
+Toda regra é validada nas Server Actions e, quando possível, também no banco. A interface não é a única barreira.
+
+- Um horário só pode ser reservado uma vez por barbearia (restrição única no Postgres, segura mesmo com dois cliques simultâneos)
+- Não é possível agendar no passado, fora do expediente ou num dia em que a barbearia não abre (validado no fuso de São Paulo, mesmo com o servidor em UTC)
+- Só o dono cancela a própria reserva, e só até 2 horas antes
+- Notas fora de 1 a 5 são recusadas pela aplicação e por um `CHECK` no banco
 
 ## Tecnologias
 
@@ -135,14 +156,18 @@ Configuração no GitHub (Settings → Secrets and variables → Actions):
 
 ```
 app/
-├── _actions/      # Server Actions (criar, cancelar e consultar disponibilidade)
-├── _constants/    # Grade de horários e opções de busca
+├── _actions/      # Server Actions (agendar, cancelar, avaliar, excluir conta)
+├── _constants/    # Fuso, prazos e opções de busca
 ├── _components/   # Componentes da interface (ui/ = shadcn)
 ├── _data/         # Consultas ao banco, exclusivas do servidor
-├── _lib/          # Prisma, NextAuth, serialização e utilitários
+├── _lib/          # Prisma, NextAuth, expediente, cancelamento, notas e utilitários
+├── account/       # Minha conta
 ├── api/auth/      # Rotas do NextAuth
 ├── barbershops/   # Busca e página de cada barbearia
-└── bookings/      # Agendamentos do usuário
+├── bookings/      # Agendamentos do usuário
+├── privacidade/   # Política de privacidade
+└── termos/        # Termos de uso
+docs/screenshots/  # Prints usados neste README
 prisma/
 ├── schema.prisma  # Modelo de dados
 ├── migrations/
@@ -152,4 +177,8 @@ tests/             # Testes (Vitest)
 
 ## Créditos
 
-Projeto desenvolvido a partir das aulas da **Full Stack Week**, de Felipe Rocha. A partir dessa base, sigo evoluindo o projeto com correções e novas funcionalidades.
+Projeto desenvolvido a partir das aulas da **Full Stack Week**, de Felipe Rocha. A partir dessa base, acrescentei:
+
+- correções de segurança nos agendamentos (dono da reserva, horário duplicado, validação no servidor)
+- avaliações, horário de funcionamento por barbearia, prazo de cancelamento e a página Minha conta
+- testes automatizados contra um Postgres real, CI no GitHub Actions e deploy na Vercel + Neon, com um banco isolado para o preview de cada PR
