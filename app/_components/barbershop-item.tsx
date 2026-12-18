@@ -5,9 +5,10 @@ import { Button } from "./ui/button"
 import { Badge } from "./ui/badge"
 import { StarIcon } from "lucide-react"
 import Link from "next/link"
+import { RatingSummary, formatRating } from "../_lib/rating"
 
 interface BarbershopItemProps {
-  barbershop: Barbershop
+  barbershop: Barbershop & { rating: RatingSummary }
 }
 
 const BarbershopItem = ({ barbershop }: BarbershopItemProps) => {
@@ -28,7 +29,11 @@ const BarbershopItem = ({ barbershop }: BarbershopItemProps) => {
             variant="secondary"
           >
             <StarIcon size={12} className="fill-primary text-primary" />
-            <p className="text-xs font-semibold">5,0</p>
+            <p className="text-xs font-semibold">
+              {barbershop.rating.average === null
+                ? "Novo"
+                : formatRating(barbershop.rating.average)}
+            </p>
           </Badge>
         </div>
 

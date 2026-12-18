@@ -3,7 +3,14 @@ import ServiceItem from "@/app/_components/service-item"
 import SidebarSheet from "@/app/_components/sidebar-sheet"
 import { Button } from "@/app/_components/ui/button"
 import { Sheet, SheetTrigger } from "@/app/_components/ui/sheet"
+import ReviewDialog from "@/app/_components/review-dialog"
+import ReviewItem from "@/app/_components/review-item"
 import { getBarbershopWithServices } from "@/app/_data/get-barbershops"
+import {
+  getBarbershopReviews,
+  getReviewEligibility,
+} from "@/app/_data/get-reviews"
+import { formatRating, formatReviewCount } from "@/app/_lib/rating"
 import { ChevronLeftIcon, MapPinIcon, MenuIcon, StarIcon } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
@@ -22,6 +29,11 @@ const BarbershopPage = async (props: BarbershopPageProps) => {
   if (!barbershop) {
     return notFound()
   }
+
+  const [{ summary, reviews }, eligibility] = await Promise.all([
+    getBarbershopReviews(barbershop.id),
+    getReviewEligibility(barbershop.id),
+  ])
 
   return (
     <div>
@@ -69,7 +81,11 @@ const BarbershopPage = async (props: BarbershopPageProps) => {
 
         <div className="flex items-center gap-2">
           <StarIcon className="fill-primary text-primary" size={18} />
-          <p className="text-sm">5,0 (499 avaliações)</p>
+          <p className="text-sm">
+            {summary.average === null
+              ? "Sem avaliações ainda"
+              : `${formatRating(summary.average)} (${formatReviewCount(summary.count)})`}
+          </p>
         </div>
       </div>
 
@@ -91,6 +107,33 @@ const BarbershopPage = async (props: BarbershopPageProps) => {
             />
           ))}
         </div>
+      </div>
+
+      {/* AVALIAÇÕES */}
+      <div className="space-y-3 border-b border-solid p-5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xs font-bold uppercase text-gray-400">
+            Avaliações
+          </h2>
+          {eligibility.canReview && (
+            <ReviewDialog
+              barbershopId={barbershop.id}
+              barbershopName={barbershop.name}
+              review={eligibility.review}
+            />
+          )}
+        </div>
+        {reviews.length === 0 ? (
+          <p className="text-sm text-gray-400">
+            Ninguém avaliou esta barbearia ainda.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {reviews.map((review) => (
+              <ReviewItem key={review.id} review={review} />
+            ))}
+          </div>
+        )}
       </div>
 
       {/* CONTATO */}

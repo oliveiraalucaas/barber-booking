@@ -16,6 +16,7 @@ model User {
   accounts      Account[]
   sessions      Session[]
   bookings      Booking[]
+  reviews       Review[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 }
@@ -70,6 +71,7 @@ model Barbershop {
   updatedAt   DateTime            @updatedAt
   services    BarbershopService[]
   bookings    Booking[]
+  reviews     Review[]
 }
 
 model BarbershopService {
@@ -97,4 +99,21 @@ model Booking {
 
   // Uma barbearia atende um cliente por horário
   @@unique([barbershopId, date])
+}
+
+model Review {
+  id           String     @id @default(uuid())
+  // Nota de 1 a 5, garantida também por um CHECK no banco
+  rating       Int
+  comment      String?
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  barbershopId String
+  barbershop   Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  // Uma avaliação por usuário em cada barbearia; avaliar de novo edita a anterior
+  @@unique([userId, barbershopId])
+  @@index([barbershopId])
 }
