@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "prepare": "husky && prisma generate",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -41,12 +41,13 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
     "@neon/config": "^1.16.0",
     "@neon/env": "^2.1.27",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "eslint": "^8",
+    "eslint": "^9.39.5",
     "eslint-config-next": "15.5.31",
     "git-commit-msg-linter": "^5.0.8",
     "husky": "^9.1.1",

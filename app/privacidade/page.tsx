@@ -26,15 +26,26 @@ const PrivacyPage = () => {
         <li>foto do perfil.</li>
       </ul>
       <p>
-        Também guardamos os agendamentos que você faz: serviço, barbearia, data
-        e horário. Não temos acesso à sua senha do Google nem a nenhum outro
-        dado da sua conta.
+        Também guardamos os agendamentos que você faz (serviço, barbearia, data
+        e horário) e as avaliações que você escreve (nota e comentário). Não
+        temos acesso à sua senha do Google nem a nenhum outro dado da sua conta.
+      </p>
+
+      <h2>O que fica público</h2>
+      <p>
+        As avaliações são públicas: qualquer visitante da página da barbearia vê
+        a nota, o comentário, o seu nome e a sua foto do Google. O seu e-mail e
+        os seus agendamentos nunca aparecem para outras pessoas. Para tirar uma
+        avaliação do ar, exclua a sua conta na página Minha conta.
       </p>
 
       <h2>Como usamos os dados</h2>
       <ul>
         <li>para identificar você e manter a sua sessão;</li>
-        <li>para mostrar o seu nome e a sua foto no aplicativo;</li>
+        <li>
+          para mostrar o seu nome e a sua foto no aplicativo e nas avaliações
+          que você publicar;
+        </li>
         <li>para registrar e exibir os seus agendamentos.</li>
       </ul>
       <p>
