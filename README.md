@@ -1,5 +1,7 @@
 # Barber Booking
 
+[![CI](https://github.com/oliveiraalucaas/barber-booking/actions/workflows/ci.yml/badge.svg)](https://github.com/oliveiraalucaas/barber-booking/actions/workflows/ci.yml)
+
 Aplicação web para encontrar barbearias e agendar serviços. O usuário busca barbearias por nome ou serviço, vê os detalhes e os serviços de cada uma, faz login com o Google e agenda um horário. Os agendamentos confirmados e finalizados ficam numa página própria, de onde também é possível cancelá-los.
 
 ## Funcionalidades
@@ -13,13 +15,15 @@ Aplicação web para encontrar barbearias e agendar serviços. O usuário busca 
 
 ## Tecnologias
 
-- [Next.js 14](https://nextjs.org/) (App Router, Server Components e Server Actions)
+- [Next.js 15](https://nextjs.org/) (App Router, Server Components e Server Actions) e React 19
 - [TypeScript](https://www.typescriptlang.org/)
 - [Prisma](https://www.prisma.io/) com [PostgreSQL](https://www.postgresql.org/)
 - [NextAuth.js](https://next-auth.js.org/) (login com Google)
 - [Tailwind CSS](https://tailwindcss.com/) e [shadcn/ui](https://ui.shadcn.com/)
 - React Hook Form e Zod
+- [Vitest](https://vitest.dev/) para os testes
 - ESLint, Prettier, Husky e lint-staged
+- GitHub Actions (CI) e Vercel (deploy)
 
 ## Como rodar localmente
 
@@ -53,23 +57,58 @@ Acesse [http://localhost:3000](http://localhost:3000).
 
 ## Scripts
 
-| Comando | Descrição |
-| --- | --- |
-| `npm run dev` | Servidor de desenvolvimento |
-| `npm run build` | Build de produção |
-| `npm run start` | Roda o build de produção |
-| `npm run lint` | Verifica o código com ESLint |
-| `npx prisma studio` | Interface visual do banco de dados |
+| Comando                    | Descrição                                                    |
+| -------------------------- | ------------------------------------------------------------ |
+| `npm run dev`              | Servidor de desenvolvimento                                  |
+| `npm run build`            | Build de produção                                            |
+| `npm run start`            | Roda o build de produção                                     |
+| `npm run lint`             | Verifica o código com ESLint                                 |
+| `npm run typecheck`        | Verifica os tipos com o TypeScript                           |
+| `npm test`                 | Roda os testes                                               |
+| `npm run test:watch`       | Roda os testes a cada alteração                              |
+| `npx prisma studio`        | Interface visual do banco de dados                           |
 | `npx prisma migrate reset` | Apaga o banco local, recria as tabelas e roda o seed de novo |
+
+## Testes
+
+```bash
+docker compose up -d   # o banco precisa estar rodando
+npm test
+```
+
+Os testes usam um banco **separado**, o `barber_booking_test`, que é criado e apagado a cada execução. Os dados do banco de desenvolvimento não são afetados. Para usar outro banco, defina `TEST_DATABASE_URL`; por segurança, o nome do banco precisa conter "test".
+
+- `tests/booking-time.test.ts`: grade de horários e fuso (com o servidor em UTC, como na Vercel).
+- `tests/booking-actions.test.ts`: regras de agendamento contra o banco real. Cobre login obrigatório, horário duplicado (inclusive com pedidos simultâneos), data no passado, horário fora do expediente, disponibilidade por barbearia e cancelamento só pelo dono.
+
+O [CI](.github/workflows/ci.yml) roda lint, checagem de tipos, testes e build a cada push na `main` e em cada pull request.
+
+## Deploy (Vercel + Neon)
+
+1. **Banco**: crie um projeto no [Neon](https://neon.tech) (plano gratuito) e copie a connection string **direta**, sem `-pooler` no host. O `prisma migrate deploy` não funciona pela conexão com pooler.
+2. **Vercel**: importe o repositório em [vercel.com/new](https://vercel.com/new). O `vercel.json` já configura o build para aplicar as migrations antes do `next build`.
+3. **Variáveis de ambiente** (Settings → Environment Variables):
+   | Variável | Valor |
+   | --- | --- |
+   | `DATABASE_URL` | connection string do Neon |
+   | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | as mesmas do ambiente local |
+   | `NEXT_AUTH_SECRET` | um segredo novo (`openssl rand -base64 32`) |
+   | `NEXTAUTH_URL` | o domínio do deploy, por exemplo `https://barber-booking.vercel.app` |
+4. **Google**: no Google Cloud Console, adicione `https://SEU-DOMINIO/api/auth/callback/google` às URIs de redirecionamento autorizadas e publique o app na tela de consentimento, para que qualquer conta Google consiga entrar.
+5. **Dados de exemplo** (opcional, uma vez só):
+   ```bash
+   DATABASE_URL="<connection string do Neon>" npx prisma db seed
+   ```
 
 ## Estrutura
 
 ```
 app/
-├── _actions/      # Server Actions (criar, cancelar e consultar agendamentos)
+├── _actions/      # Server Actions (criar, cancelar e consultar disponibilidade)
+├── _constants/    # Grade de horários e opções de busca
 ├── _components/   # Componentes da interface (ui/ = shadcn)
-├── _data/         # Funções de leitura de dados no servidor
-├── _lib/          # Prisma, NextAuth e utilitários
+├── _data/         # Consultas ao banco, exclusivas do servidor
+├── _lib/          # Prisma, NextAuth, serialização e utilitários
 ├── api/auth/      # Rotas do NextAuth
 ├── barbershops/   # Busca e página de cada barbearia
 └── bookings/      # Agendamentos do usuário
@@ -77,6 +116,7 @@ prisma/
 ├── schema.prisma  # Modelo de dados
 ├── migrations/
 └── seed.ts        # Dados de exemplo
+tests/             # Testes (Vitest)
 ```
 
 ## Créditos
