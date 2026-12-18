@@ -42,9 +42,8 @@ cp .env.example .env
 # 3. Suba o banco de dados
 docker compose up -d
 
-# 4. Crie as tabelas e popule o banco com dados de exemplo
+# 4. Crie as tabelas (o seed com dados de exemplo roda automaticamente)
 npx prisma migrate dev
-npx prisma db seed
 
 # 5. Inicie o servidor de desenvolvimento
 npm run dev
@@ -61,6 +60,7 @@ Acesse [http://localhost:3000](http://localhost:3000).
 | `npm run start` | Roda o build de produção |
 | `npm run lint` | Verifica o código com ESLint |
 | `npx prisma studio` | Interface visual do banco de dados |
+| `npx prisma migrate reset` | Apaga o banco local, recria as tabelas e roda o seed de novo |
 
 ## Estrutura
 
