@@ -1,6 +1,7 @@
 "use client"
 
-import { Barbershop, BarbershopService } from "@prisma/client"
+import { Barbershop } from "@prisma/client"
+import { SerializedService } from "../_lib/serialize"
 import Image from "next/image"
 import { Button } from "./ui/button"
 import { Card, CardContent } from "./ui/card"
@@ -26,7 +27,7 @@ import { TIME_LIST } from "../_constants/booking"
 import { useRouter } from "next/navigation"
 
 interface ServiceItemProps {
-  service: BarbershopService
+  service: SerializedService
   barbershop: Pick<Barbershop, "name">
 }
 
@@ -172,7 +173,7 @@ const ServiceItem = ({ service, barbershop }: ServiceItemProps) => {
                 {Intl.NumberFormat("pt-BR", {
                   style: "currency",
                   currency: "BRL",
-                }).format(Number(service.price))}
+                }).format(service.price)}
               </p>
 
               <Sheet
